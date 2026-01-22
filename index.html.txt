@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор прогрессивного НДФЛ — 2025</title>
+  <style>
+    :root{
+      --bg:#0b0d12;
+      --card:#11141b;
+      --muted:#a9b0c0;
+      --text:#e8edf7;
+      --accent1:#7c5cff;
+      --accent2:#1ec6ff;
+      --ok:#19d67b;
+      --danger:#ff5c7a;
+      --ring: rgba(124, 92, 255, .45);
+      --shadow: 0 10px 30px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.25);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(30,198,255,.2), transparent 60%),
+        radial-gradient(900px 400px at 110% 10%, rgba(124,92,255,.25), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      line-height:1.5;
+    }
+    .wrap{
+      max-width:1100px;
+      margin:40px auto 100px;
+      padding:0 20px;
+    }
+    .header{
+      display:flex; gap:22px; align-items:center; justify-content:space-between;
+      background: linear-gradient(135deg, rgba(124,92,255,.2), rgba(30,198,255,.15));
+      border: 1px solid rgba(255,255,255,.06);
+      padding:20px 22px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+    .badge{
+      font-size:12px; letter-spacing:.4px; text-transform:uppercase;
+      color:#d8dfff; background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      padding:6px 10px; border-radius:999px; font-weight:700;
+      box-shadow: 0 4px 18px rgba(124,92,255,.35);
+    }
+    h1{
+      margin:6px 0 0; font-size:28px; line-height:1.25;
+    }
+    .header small{color:var(--muted)}
+    .grid{
+      display:grid; grid-template-columns: 1.1fr 1fr; gap:18px; margin-top:18px;
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius);
+      padding:18px;
+      box-shadow: var(--shadow);
+    }
+    .card h3{margin:0 0 10px; font-size:16px; color:#cfd6ea; letter-spacing:.3px}
+    .field{display:flex; gap:10px; align-items:center; margin:10px 0}
+    .field label{min-width:190px; color:#c4cae0; font-size:14px}
+    .field input[type="number"]{
+      width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.08);
+      background:#0d1016; color:var(--text); outline:none;
+    }
+    .field input[type="number"]:focus{box-shadow: 0 0 0 8px var(--ring); border-color: transparent;}
+    .hint{font-size:12px; color:var(--muted); margin-top:6px}
+    .btn{
+      border:0; padding:12px 14px; border-radius:12px; font-weight:700; cursor:pointer;
+      color:#0a0c11; background:linear-gradient(90deg, var(--accent1), var(--accent2));
+      box-shadow: 0 8px 24px rgba(30,198,255,.35);
+    }
+    .btn.ghost{
+      background:transparent; color:#d4dbf0; border:1px solid rgba(255,255,255,.12);
+      box-shadow:none;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .summary{
+      display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;
+    }
+    .kpi{
+      background:#0e1118; border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:14px;
+    }
+    .kpi .v{font-weight:800; font-size:22px; margin-top:4px}
+    .kpi .t{color:var(--muted); font-size:12px; letter-spacing:.3px; text-transform:uppercase}
+    table{width:100%; border-collapse:collapse; margin-top:10px; font-size:14px}
+    thead th{
+      text-align:left; font-weight:700; color:#cfd6ea; padding:10px;
+
+border-bottom:1px solid rgba(255,255,255,.12); position:sticky; top:0; background:#0f1219;
+    }
+    tbody td{padding:10px; border-bottom:1px dashed rgba(255,255,255,.06)}
+    tbody tr.rate-swap{background: linear-gradient(90deg, rgba(124,92,255,.14), transparent 50%)}
+    .muted{color:var(--muted)}
+    .caps{letter-spacing:.35px; text-transform:uppercase; font-size:12px; color:#bac2d9}
+    .hr{height:1px; background:linear-gradient(90deg, rgba(255,255,255,.15), rgba(255,255,255,.02)); margin:14px 0}
+    details{border:1px dashed rgba(255,255,255,.12); border-radius:12px; padding:10px 12px; background:#0f1217}
+    summary{cursor:pointer; color:#cfd6ea; font-weight:700}
+    .br-grid{display:grid; grid-template-columns: 1fr 1fr 1fr auto; gap:8px; margin-top:10px}
+    .br-grid input{padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.08); background:#0d1016; color:var(--text)}
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid rgba(255,255,255,.12); border-radius:999px; font-size:12px; color:#d8dfff}
+    .footer-hint{font-size:12px; color:var(--muted); text-align:center; margin-top:12px}
+    @media (max-width: 900px){
+      .grid{grid-template-columns: 1fr}
+      .field label{min-width:140px}
+      .summary{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <span class="badge">Калькулятор НДФЛ 2025</span>
+        <h1>Прогрессивное налогообложение — помесячный расчёт</h1>
+        <small class="muted">Ставки по умолчанию: 13% / 15% / 18% / 20% / 22% с порогами 2.4 / 5 / 20 / 50 млн ₽ в год.</small>
+      </div>
+      <div class="pill">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Входные данные</h3>
+        <div class="field">
+          <label for="grossMonth">Ежемесячный доход (gross), ₽</label>
+          <input type="number" id="grossMonth" value="250000" min="0" step="1000">
+        </div>
+        <div class="field">
+          <label for="months">Количество месяцев</label>
+          <input type="number" id="months" value="12" min="1" max="12">
+        </div>
+        <div class="field">
+          <label for="annualOverride">Годовой доход (gross), ₽ <span class="muted">(опционально)</span></label>
+          <input type="number" id="annualOverride" placeholder="если отличается от месяц × кол-во">
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button id="togglePlan" class="btn ghost">Изменить помесячный план</button>
+          <button id="addBonus" class="btn ghost">Добавить бонус</button>
+          <button id="calc" class="btn">Рассчитать</button>
+        </div>
+
+        <div id="planBox" style="display:none; margin-top:14px">
+          <div class="caps">Помесячный план (можно править):</div>
+          <div id="planInputs" class="row" style="margin-top:8px; flex-direction:column"></div>
+          <div class="hint">Подсказка: если указан годовой доход, он будет распределён равномерно. Бонусы применяются сверху.</div>
+        </div>
+
+        <details style="margin-top:14px">
+          <summary>Расширенные настройки — налоговые пороги и ставки</summary>
+          <div class="br-grid" id="bracketsGrid"></div>
+          <div class="row" style="margin-top:10px">
+            <button id="addBracket" class="btn ghost">Добавить порог</button>
+            <button id="resetBrackets" class="btn ghost">Сбросить по умолчанию</button>
+          </div>
+          <div class="hint">Порог «До» — це́лый год (₽). Последняя строка считается «свыше» (Infinity).</div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3>Итоги</h3>
+        <div class="summary" id="summary">
+          <div class="kpi">
+<div class="t">Итого GROSS</div>
+            <div class="v" id="sumGross">—</div>
+          </div>
+          <div class="kpi">
+            <div class="t">Всего налогов</div>
+            <div class="v" id="sumTax">—</div>
+          </div>
+          <div class="kpi">
+            <div class="t">Итого NET / Эфф. ставка</div>
+            <div class="v" id="sumNet">—</div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="caps">Когда меняется ставка</div>
+        <div id="rateNotes" class="hint" style="margin-top:6px">—</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3>Помесячно</h3>
+      <div style="overflow:auto; max-height: 520px; border:1px solid rgba(255,255,255,.06); border-radius:12px">
+        <table>
+          <thead>
+            <tr>
+              <th>Месяц</th>
+              <th>Gross, ₽</th>
+              <th>Налог, ₽</th>
+              <th>Net, ₽</th>
+              <th>Кумулятивный Gross</th>
+              <th>Кумулятивный Net</th>
+              <th>Маржинальная ставка</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="footer-hint">Расчёт выполнен на основе прогрессивных ставок НДФЛ. Это ориентировочный инструмент и не является налоговой консультацией.</div>
+    </div>
+  </div>
+
+  <script>
+    // Utils
+    const fmt = (v) => isNaN(v) ? '—' : new Intl.NumberFormat('ru-RU').format(Math.round(v));
+    const pct = (v) => (v*100).toFixed(2).replace('.',',') + '%';
+    const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+    // Default brackets (yearly, ₽)
+    let brackets = [
+      { up_to: 2400000, rate: 0.13 },
+      { up_to: 5000000, rate: 0.15 },
+      { up_to: 20000000, rate: 0.18 },
+      { up_to: 50000000, rate: 0.20 },
+      { up_to: Infinity, rate: 0.22 },
+    ];
+
+    // State
+    let plan = new Array(12).fill(250000);
+    let activeMonths = 12;
+    let bonuses = []; // {monthIndex, amount}
+
+    // DOM
+    const $ = (id) => document.getElementById(id);
+    const grossMonthEl = $('grossMonth');
+    const monthsEl = $('months');
+    const annualOverrideEl = $('annualOverride');
+    const planBoxEl = $('planBox');
+    const planInputsEl = $('planInputs');
+    const rowsEl = $('rows');
+    const sumGrossEl = $('sumGross');
+    const sumTaxEl = $('sumTax');
+    const sumNetEl = $('sumNet');
+    const rateNotesEl = $('rateNotes');
+    const bracketsGridEl = $('bracketsGrid');
+
+    // Brackets UI
+    function renderBrackets(){
+      bracketsGridEl.innerHTML = '';
+      brackets.forEach((b,i)=>{
+        const row = document.createElement('div');
+        row.style.display='contents';
+        row.innerHTML = `
+          <input type="number" min="0" placeholder="${b.up_to===Infinity? '∞ (свыше)': 'До, ₽'}" value="${b.up_to===Infinity? '' : b.up_to}">
+          <input type="number" min="0" max="100" step="0.01" placeholder="Ставка, %" value="${(b.rate*100).toFixed(2)}">
+          <div class="muted" style="align-self:center">${b.up_to===Infinity? 'Свыше' : 'До порога'}</div>
+          <button class="btn ghost" data-idx="${i}" ${b.up_to===Infinity? 'disabled': ''}>Удалить</button>
+        `;
+        const [upEl, rateEl,, delBtn] = row.children;
+        upEl.addEventListener('input', () => {
+          const val = upEl.value ? Math.max(0, Number(upEl.value)) : Infinity;
+          brackets[i].up_to = isFinite(val) ? val : Infinity;
+          normalizeBrackets();
+        });
+        rateEl.addEventListener('input', () => {
+          const r = Math.max(0, Number(rateEl.value))/100;
+          brackets[i].rate = r;
+        });
+        delBtn && delBtn.addEventListener('click', () => {
+          brackets.splice(i,1);
+          if (!brackets.find(b => b.up_to===Infinity)){
+            brackets.push({up_to:Infinity, rate: brackets.at(-1)?.rate ?? 0.22});
+          }
+          normalizeBrackets();
+          renderBrackets();
+        });
+        bracketsGridEl.appendChild(row);
+      });
+    }
+function normalizeBrackets(){
+      // sort by up_to except Infinity at end, merge dups
+      brackets = brackets
+        .filter(b => b && typeof b.rate==='number' && !isNaN(b.rate))
+        .sort((a,b)=> (a.up_to===Infinity)-(b.up_to===Infinity) || a.up_to-b.up_to);
+    }
+    $('addBracket').onclick = () => {
+      const lastFinite = [...brackets].filter(b=>isFinite(b.up_to)).at(-1);
+      const next = lastFinite ? Math.round(lastFinite.up_to*1.5) : 1000000;
+      brackets.splice(brackets.length-1,0,{up_to: next, rate: (lastFinite? lastFinite.rate:0.13)});
+      normalizeBrackets(); renderBrackets();
+    };
+    $('resetBrackets').onclick = () => {
+      brackets = [
+        { up_to: 2400000, rate: 0.13 },
+        { up_to: 5000000, rate: 0.15 },
+        { up_to: 20000000, rate: 0.18 },
+        { up_to: 50000000, rate: 0.20 },
+        { up_to: Infinity, rate: 0.22 },
+      ];
+      renderBrackets();
+    };
+    renderBrackets();
+
+    // Plan UI
+    function rebuildPlanFromInputs(){
+      plan = plan.map((_,i)=>{
+        const el = $('m_' + i);
+        const val = Number(el.value || 0);
+        return Math.max(0,val);
+      });
+    }
+    function renderPlanInputs(){
+      planInputsEl.innerHTML = '';
+      for (let i=0;i<activeMonths;i++){
+        const row = document.createElement('div');
+        row.className = 'field';
+        row.innerHTML = `
+          <label>${MONTHS[i]}</label>
+          <input type="number" id="m_${i}" value="${plan[i] || 0}" step="1000" min="0">
+        `;
+        planInputsEl.appendChild(row);
+      }
+    }
+
+    $('togglePlan').onclick = () => {
+      const opened = planBoxEl.style.display === 'block';
+      planBoxEl.style.display = opened ? 'none' : 'block';
+      if (!opened) renderPlanInputs(); // рендерим только при открытии
+    };
+
+    $('addBonus').onclick = () => {
+      const idx = Math.max(0, Math.min(activeMonths-1, (new Date()).getMonth()));
+      const amount = prompt('Сумма бонуса (₽). Будет добавлена к выбранному месяцу:', '100000');
+      if (amount === null) return;
+      const amountNum = Number(amount) || 0;
+      const m = prompt('В какой месяц добавить бонус? (1-12)', String(idx+1));
+      if (m === null) return;
+      const mIdx = Math.max(0, Math.min(11, Number(m)-1 || idx));
+
+      if (planBoxEl.style.display === 'block') {
+        // Ручной план открыт — меняем прямо текущее значение и считаем без пересборки
+        plan[mIdx] = (plan[mIdx] || 0) + amountNum;
+        const input = document.getElementById('m_' + mIdx);
+        if (input) input.value = plan[mIdx];
+        calc();
+      } else {
+        // План формируется из входных полей — используем массив бонусов + пересборку
+        bonuses.push({monthIndex: mIdx, amount: amountNum});
+        syncInputs(); calc();
+      }
+
+      alert(`Добавлен бонус ${fmt(amountNum)} ₽ в ${MONTHS[mIdx]}.`);
+    };
+
+    // Inputs sync
+    function syncInputs(){
+      const gm = Math.max(0, Number(grossMonthEl.value||0));
+      const months = Math.max(1, Math.min(12, Number(monthsEl.value||12)));
+      const annual = Number(annualOverrideEl.value||0);
+      activeMonths = months;
+      // rebuild base plan
+      if (annual>0){
+        const per = Math.floor(annual / months);
+        plan = new Array(12).fill(0).map((_,i)=> i<months ? per : 0);
+      } else {
+        plan = new Array(12).fill(0).map((_,i)=> i<months ? gm : 0);
+      }
+      // apply bonuses
+      bonuses.forEach(b => { if (plan[b.monthIndex] != null) plan[b.monthIndex] += b.amount; });
+      // НЕ перерисовываем inputs здесь, чтобы не затирать ручные правки
+    }
+
+    // Tax core
+    function taxForPortion(portion, startBase, brackets){
+      if (portion<=0) return 0;
+      let tax = 0;
+      let base = startBase;
+      let remain = portion;
+      for (const b of brackets){
+        const cap = b.up_to;
+        const upper = Math.min(base + remain, cap);
+        const taxable = Math.max(0, upper - base);
+        if (taxable>0){
+          tax += taxable * b.rate;
+          remain -= taxable;
+          base += taxable;
+          if (remain<=0) break;
+        }
+      }
+
+return tax;
+    }
+
+    function marginalRateAt(baseAfter){
+      for (const b of brackets){
+        if (baseAfter <= b.up_to) return b.rate;
+      }
+      return brackets.at(-1).rate;
+    }
+
+    function calc(){
+      // если редактор плана открыт — читаем ручные значения
+      if (planBoxEl.style.display==='block'){ rebuildPlanFromInputs(); }
+      normalizeBrackets();
+
+      let ytdGross = 0, ytdNet = 0;
+      let totalGross = 0, totalTax = 0, totalNet = 0;
+      rowsEl.innerHTML = '';
+      let notes = [];
+      let lastRate = null;
+
+      for (let i=0;i<activeMonths;i++){
+        const g = plan[i] || 0;
+        const tax = taxForPortion(g, ytdGross, brackets);
+        const net = g - tax;
+        ytdGross += g; ytdNet += net;
+        totalGross += g; totalTax += tax; totalNet += net;
+
+        const mRate = marginalRateAt(ytdGross);
+        const tr = document.createElement('tr');
+        if (lastRate != null && mRate !== lastRate){
+          tr.classList.add('rate-swap');
+          notes.push(`${MONTHS[i]}: переход на ставку ${pct(mRate)}`);
+        } else if (lastRate === null){
+          notes.push(`${MONTHS[i]}: стартовая ставка ${pct(mRate)}`);
+        }
+        lastRate = mRate;
+
+        tr.innerHTML = `
+          <td>${MONTHS[i]}</td>
+          <td>${fmt(g)}</td>
+          <td>${fmt(tax)}</td>
+          <td>${fmt(net)}</td>
+          <td class="muted">${fmt(ytdGross)}</td>
+          <td class="muted">${fmt(ytdNet)}</td>
+          <td>${pct(mRate)}</td>
+        `;
+        rowsEl.appendChild(tr);
+      }
+
+      $('rows').appendChild(document.createElement('tr')).innerHTML = `
+        <td><b>ИТОГО</b></td>
+        <td><b>${fmt(totalGross)}</b></td>
+        <td><b>${fmt(totalTax)}</b></td>
+        <td><b>${fmt(totalNet)}</b></td>
+        <td></td><td></td><td></td>
+      `;
+
+      sumGrossEl.textContent = fmt(totalGross) + ' ₽';
+      sumTaxEl.textContent = fmt(totalTax) + ' ₽';
+      const eff = totalTax / (totalGross || 1);
+      sumNetEl.textContent = `${fmt(totalNet)} ₽ • ${pct(eff)} налогов`;
+      rateNotesEl.textContent = notes.join(' • ');
+    }
+
+    // Считаем ТОЛЬКО, не пересобирая план (чтобы не обнулять ручные правки)
+    $('calc').onclick = () => { 
+      if (planBoxEl.style.display === 'block') rebuildPlanFromInputs();
+      calc(); 
+    };
+
+    // Изменение базовых полей — пересобирают план заново (это ожидаемо)
+    grossMonthEl.addEventListener('change', ()=> { syncInputs(); calc(); });
+    monthsEl.addEventListener('change', ()=> { syncInputs(); calc(); });
+    annualOverrideEl.addEventListener('change', ()=> { syncInputs(); calc(); });
+
+    // init
+    syncInputs(); calc();
+  </script>
+</body>
+</html>
